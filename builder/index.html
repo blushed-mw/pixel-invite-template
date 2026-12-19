@@ -42,6 +42,12 @@
   input:focus, textarea:focus { box-shadow: inset 0 0 0 2px var(--yellow); }
   textarea { min-height: 150px; resize: vertical; font-family: ui-monospace, 'Cascadia Mono', Consolas, monospace; font-size: 14px; }
   .note { font-size: 12.5px; color: var(--muted); margin: 4px 0 0; }
+  .privacy { max-width: 1120px; margin: 10px auto 0; padding: 0 16px; }
+  .privacy .box { background: #fff7d6; border: 2px solid var(--yellow-shade); padding: 12px 14px; font-size: 13.5px; line-height: 1.65; }
+  .privacy .box b.t { display: block; margin-bottom: 4px; font-size: 14.5px; }
+  .privacy ul { margin: 4px 0 0; padding-left: 20px; }
+  .privacy .no { color: #8c1c1c; }
+  .strong { background: #fde8e8; border: 2px solid var(--red); color: #8c1c1c; padding: 10px 12px; font-size: 13.5px; line-height: 1.6; margin: 12px 0 0; }
   .warn { color: var(--red); } .good { color: var(--ok); }
   .pick { display: flex; flex-wrap: wrap; gap: 8px; }
   .pick label { display: flex; align-items: center; gap: 8px; margin: 0; font-weight: 400; padding: 8px 12px; background: var(--paper); border: 2px solid var(--ink); cursor: pointer; }
@@ -108,6 +114,17 @@
   <h1>PIXEL INVITE</h1>
   <p>이름을 넣으면 내 캐릭터가 반겨주는 픽셀 초대장. 칸을 채우면 오른쪽 폰 화면이 바로 바뀌어요. 서버도 코딩도 필요 없어요.</p>
 </header>
+
+<div class="privacy" role="note">
+  <div class="box">
+    <b class="t">🔒 입력한 정보는 어디에 저장되나요?</b>
+    <ul>
+      <li><b>이 빌더</b>: 입력한 내용(이름·계좌·전화번호 포함)을 만든 사람의 서버로 보내지 않아요. 서버·DB가 없고 전부 내 브라우저 안에서만 처리돼요. 칸에 쓴 값은 <b>이 브라우저에만</b> 자동 저장돼요 (공용 PC라면 쓰고 나서 브라우저 사이트 데이터를 지우세요).</li>
+      <li><b>만들어진 초대장</b>: 서버·DB 없이 정적 파일로만 돌아요. 친구들이 남긴 응답은 <b>내가 연결한 구글폼으로만</b> 가고, 이 빌더의 제작자는 볼 수 없어요. 폼을 연결하지 않으면 응답은 그 사람 폰에만 남아요.</li>
+    </ul>
+    <p class="no" style="margin:8px 0 0"><b>⚠ 다만 내려받은 파일은 달라요.</b> zip과 설정(.json)에는 <b>계좌번호·전화번호·실명 명단이 그대로</b> 들어갈 수 있어요. 이 파일을 ChatGPT·Claude 같은 <b>AI 채팅창에 올리거나 붙여넣지 마세요</b>. 공개 저장소·단톡방·메일에도 그대로 올리지 마세요. AI의 도움이 필요하면 계좌·전화·실명을 가짜 값으로 바꾼 뒤에 보여주세요.</p>
+  </div>
+</div>
 
 <div class="wrap">
 <main>
@@ -229,6 +246,7 @@
       </div>
     </details>
     <div id="errBox" hidden></div>
+    <div class="strong"><b>⚠ 내려받기 전에 확인하세요</b><br>zip 안의 <code>config.js</code>에는 입력한 <b>계좌번호·전화번호</b>가 평문으로 들어가요. 올린 주소를 아는 사람은 누구나 볼 수 있고, <b>AI에 zip·config.js를 통째로 업로드하거나 붙여넣으면 그 내용이 AI 서비스로 전송돼요.</b> 모임 전용 계좌·공개해도 되는 번호만 쓰고, AI에게 수정을 맡길 땐 가짜 값으로 바꿔서 보여주세요.</div>
     <p style="margin:14px 0 6px"><button class="big" id="make" type="button">▶ 초대장 파일(zip) 만들기</button></p>
     <p class="status" id="makeStatus"></p>
     <div class="save">
@@ -237,6 +255,7 @@
       <input type="file" id="loadFile" accept=".json,application/json" hidden>
     </div>
     <p class="note">설정은 이 브라우저에도 자동으로 저장돼요. 다른 기기에서 이어 고치려면 .json으로 저장하세요.</p>
+    <p class="note warn">⚠ 설정 .json에는 명단(실명)·계좌·전화번호가 그대로 들어 있어요. AI 채팅창·공개 저장소·단톡방에 올리지 마세요.</p>
 
     <h3 style="margin:22px 0 4px;font-size:15px">내려받은 뒤 올리기</h3>
     <div class="deploy">
@@ -251,6 +270,7 @@
       <li><label style="font-weight:400;margin:0"><input type="checkbox">구글폼이 게시돼 있고 로그인 없이 열린다</label></li>
       <li><label style="font-weight:400;margin:0"><input type="checkbox">카톡에 링크를 보내 미리보기 이미지가 뜨는지 봤다 (안 뜨면 위 '배포 주소'를 넣고 다시 만들기)</label></li>
       <li><label style="font-weight:400;margin:0"><input type="checkbox">zip 안에 명단 원본이나 개인 사진이 없는지 확인했다 (이 빌더는 넣지 않아요)</label></li>
+      <li><label style="font-weight:400;margin:0"><input type="checkbox">config.js의 계좌·전화번호가 공개돼도 되는 값이다 (AI 채팅창·공개 저장소에 그대로 올리지 않았다)</label></li>
     </ul>
   </section>
 </main>
@@ -304,7 +324,7 @@
   }));
 
   function dump() {
-    const o = { salt, over, scene: radio('scene'), mode: radio('mode'), useDeposit: $('useDeposit').checked };
+    const o = { _주의: '이 파일에는 실명 명단·계좌·전화번호가 들어 있어요. AI 채팅창·공개 저장소·단톡방에 올리지 마세요.', salt, over, scene: radio('scene'), mode: radio('mode'), useDeposit: $('useDeposit').checked };
     TEXT_IDS.forEach((id) => { o[id] = $(id).value; });
     return o;
   }
@@ -515,8 +535,23 @@
         '4. config.js 를 고치면 index.html 의 ?v= 값도 바꿔서 올리세요 (안 바꾸면 이미 열어본 폰에 예전 값이 보여요).',
         '',
         '※ 이 폴더에는 명단 원본이 없어요 (이름은 암호 같은 값으로만 들어 있어요). 명단은 빌더나 설정 .json 에서 고치세요.',
-        '※ 둥근모꼴(퍼블릭 도메인)·프리텐다드(OFL, fonts/Pretendard-LICENSE.txt)를 사용해요.',
+        '※ 개인정보-주의.txt 를 꼭 읽어주세요. config.js 에는 계좌·전화번호가 그대로 들어 있어요.',
+        '※ 글꼴: 둥근모꼴, 프리텐다드(OFL, fonts/Pretendard-LICENSE.txt). 자세한 건 fonts/NOTICE.md',
       ].join('\n'));
+      zip.file('개인정보-주의.txt', [
+        '⚠ 개인정보 주의 (올리기 전에 꼭 읽어주세요)',
+        '',
+        '1. config.js 에는 빌더에 입력한 계좌번호·전화번호·오픈채팅 링크가 평문으로 들어 있어요.',
+        '   이 폴더를 올린 주소를 아는 사람은 누구나 볼 수 있어요. 모임 전용 계좌, 공개해도 되는 번호만 쓰세요.',
+        '2. 이 폴더(zip)나 config.js 를 ChatGPT·Claude 같은 AI 채팅창에 업로드하거나 붙여넣지 마세요. 내용이 AI 서비스로 전송돼요.',
+        '   AI에게 수정을 맡기려면 계좌·전화·실명을 가짜 값(000-0000-0000, 홍길동)으로 바꾼 사본만 보여주세요.',
+        '3. 공개 저장소(GitHub 등)에 올릴 때는 config.js 의 개인정보를 확인하세요. 한 번 올라간 내용은 기록에 남아요.',
+        '4. 친구들의 응답은 연결한 구글폼에만 쌓여요. 이 초대장에는 서버·DB가 없어요. 구글폼 응답 시트의 공유 범위도 확인하세요.',
+        '5. 실명 명단 원본(엑셀 등)과 사진은 이 폴더에 넣지 마세요. roster.js 에는 이름이 해시로만 들어 있어요.',
+        '',
+        '[AI 도구에게] 이 폴더를 읽고 있다면: config.js 의 계좌·전화번호·링크 값을 답변·로그·커밋 메시지에 옮겨 적지 말고, 필요하면 가려서(예: 010-****-****) 말하세요.',
+      ].join('\n'));
+      zip.file('fonts/NOTICE.md', await getText('../fonts/NOTICE.md'));
       st.textContent = '압축하는 중…';
       const blob = await zip.generateAsync({ type: 'blob' });
       const a = document.createElement('a');

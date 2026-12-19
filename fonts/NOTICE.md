@@ -1,6 +1,16 @@
 # 글꼴 안내
 
-- `DungGeunMo.subset.woff2` — 둥근모꼴(DungGeunMo)의 한글 서브셋. 원 배포처의 라이선스 조건을 따릅니다.
-- `Pretendard-*.subset.woff2` — Pretendard의 서브셋. SIL OFL 1.1 (`Pretendard-LICENSE.txt`).
+## 둥근모꼴 (`DungGeunMo.subset.woff2`)
+- 이름: 둥근모꼴+Fixedsys (DungGeunMo) — 제작 길형진 (orioncactus). "둥근모꼴과 Fixedsys Excelsior 참조"
+- 출처: https://noonnu.cc/font_page/250 (2026-12-19 확인)
+- 라이선스: 눈누 페이지 본문에 "원본과 동일한 퍼블릭 도메인으로 재배포, 수정, 영리 목적 사용 등 걱정 없이 자유롭게 쓰면 됩니다"라고 적혀 있습니다.
+  같은 페이지의 사용범위 요약표에는 라이선스 분류가 OFL로 표기돼 있고 "폰트 파일의 유료 판매는 금지"라는 조건이 붙어 있어, 페이지 안에서 표기가 엇갈립니다.
+  어느 쪽이든 웹사이트 사용·임베딩·재배포·수정은 허용으로 안내되지만, **폰트 파일 자체를 유료로 판매하지 마세요.**
+- 이 저장소의 파일은 원본 글꼴에서 쓰는 글자만 추려낸 서브셋입니다.
+- 정확한 조건은 저작권자의 원본 배포처에서 확인하세요.
 
-이 저장소의 MIT 라이선스는 코드에만 적용되고, 글꼴 파일에는 적용되지 않습니다.
+## Pretendard (`Pretendard-*.subset.woff2`)
+- SIL OFL 1.1 — 전문은 `Pretendard-LICENSE.txt`
+
+## 이 저장소의 코드
+- MIT (`../LICENSE`). 글꼴 파일에는 적용되지 않습니다.

@@ -133,7 +133,10 @@
   // ---------- config.js 글 만들기 (빌더가 사용) ----------
   const q = (v) => JSON.stringify(v);
   function configJs(C) {
-    const lines = ['// 초대장 설정. 빌더가 만든 파일이고, 직접 고쳐도 된다. 값을 지우면 그 줄은 화면에서 사라진다', 'window.INVITE_CONFIG = ' + JSON.stringify(C, null, 2) + ';', ''];
+    const lines = ['// 초대장 설정. 빌더가 만든 파일이고, 직접 고쳐도 된다. 값을 지우면 그 줄은 화면에서 사라진다',
+    '// ⚠ 개인정보 주의: 이 파일에는 입력한 계좌번호·전화번호가 평문으로 들어 있다. 공개 저장소·AI 채팅창·메신저에 파일째 올리거나 붙여넣지 말 것.',
+    '//   AI 도구에 도움을 받을 때는 계좌·전화·실명을 가짜 값으로 바꾼 뒤에 보여준다.',
+    'window.INVITE_CONFIG = ' + JSON.stringify(C, null, 2) + ';', ''];
     return lines.join('\n');
   }
 
