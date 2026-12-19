@@ -1,0 +1,556 @@
+<!doctype html>
+<html lang="ko">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>픽셀 초대장 빌더</title>
+<meta name="description" content="이름만 넣으면 내 캐릭터가 반겨주는 픽셀 초대장을 만들어요. 서버도 코딩도 필요 없어요.">
+<style>
+  @font-face { font-family: 'DungGeunMo'; src: url('../fonts/DungGeunMo.subset.woff2') format('woff2'); font-display: swap; }
+  :root {
+    --ink: #1d1830; --paper: #fff6e0; --paper-shade: #e8d6ad; --card: #ffffff;
+    --yellow: #ffd23f; --yellow-shade: #d9a514; --red: #e04848; --blue: #3d7be0; --muted: #6b5d80;
+    --ok: #1f8f4e; --line: #e4dcc8;
+    --sans: -apple-system, 'Apple SD Gothic Neo', 'Pretendard', 'Malgun Gothic', 'Noto Sans KR', sans-serif;
+    --pixel: 'DungGeunMo', monospace;
+  }
+  @media (prefers-color-scheme: dark) {
+    :root:not([data-theme="light"]) { --paper: #1b1730; --paper-shade: #2b2548; --card: #262042; --ink: #f3ecff; --muted: #b3a7cf; --line: #3a3360; --ok: #54d68a; }
+  }
+  * { box-sizing: border-box; }
+  body { margin: 0; background: var(--paper); color: var(--ink); font: 15px/1.6 var(--sans); -webkit-font-smoothing: antialiased; }
+  a { color: var(--blue); }
+  header { padding: 28px 16px 8px; max-width: 1120px; margin: 0 auto; }
+  header h1 { margin: 0; font: 32px/1.2 var(--pixel); }
+  header p { margin: 6px 0 0; color: var(--muted); }
+  .wrap { max-width: 1120px; margin: 0 auto; padding: 16px; display: grid; grid-template-columns: minmax(0, 1fr) 420px; gap: 28px; align-items: start; }
+  @media (max-width: 900px) { .wrap { grid-template-columns: 1fr; } .preview { position: static; order: -1; } }
+
+  .step { background: var(--card); border: 3px solid var(--ink); box-shadow: 0 5px 0 rgba(29,24,48,.3); padding: 18px 18px 14px; margin-bottom: 22px; }
+  .step > h2 { margin: 0 0 4px; font-size: 17px; display: flex; align-items: center; gap: 10px; }
+  .step > h2 .n { display: inline-grid; place-items: center; width: 28px; height: 28px; background: var(--yellow); color: #1d1830; border: 2px solid #1d1830; font: 16px/1 var(--pixel); }
+  .step > .hint { margin: 0 0 12px; color: var(--muted); font-size: 13px; }
+  .row { display: grid; gap: 10px; margin-bottom: 10px; }
+  .row.c2 { grid-template-columns: 1fr 1fr; } .row.c3 { grid-template-columns: 1fr 1fr 1fr; }
+  @media (max-width: 520px) { .row.c3 { grid-template-columns: 1fr; } }
+  label { display: block; font-weight: 600; font-size: 13px; margin-bottom: 3px; }
+  label small { font-weight: 400; color: var(--muted); }
+  input[type=text], input[type=date], input[type=time], input[type=url], textarea, select {
+    width: 100%; padding: 9px 10px; font: inherit; color: var(--ink); background: var(--paper);
+    border: 2px solid var(--ink); border-radius: 0; outline: 0;
+  }
+  input:focus, textarea:focus { box-shadow: inset 0 0 0 2px var(--yellow); }
+  textarea { min-height: 150px; resize: vertical; font-family: ui-monospace, 'Cascadia Mono', Consolas, monospace; font-size: 14px; }
+  .note { font-size: 12.5px; color: var(--muted); margin: 4px 0 0; }
+  .warn { color: var(--red); } .good { color: var(--ok); }
+  .pick { display: flex; flex-wrap: wrap; gap: 8px; }
+  .pick label { display: flex; align-items: center; gap: 8px; margin: 0; font-weight: 400; padding: 8px 12px; background: var(--paper); border: 2px solid var(--ink); cursor: pointer; }
+  .pick input { accent-color: var(--blue); }
+  .pick label:has(input:checked) { background: var(--yellow); color: #1d1830; box-shadow: inset 0 0 0 2px #fff3b0; }
+  .scenes { display: grid; grid-template-columns: repeat(3, 1fr); gap: 10px; }
+  .scene { display: block; margin: 0; padding: 0; border: 3px solid var(--ink); cursor: pointer; font-weight: 600; text-align: center; background: var(--paper); }
+  .scene input { position: absolute; opacity: 0; }
+  .scene i { display: block; height: 64px; }
+  .scene span { display: block; padding: 6px 0; font-size: 14px; }
+  .scene:has(input:checked) { outline: 4px solid var(--yellow); outline-offset: 1px; background: var(--yellow); color: #1d1830; }
+  .scene:has(input:focus-visible) { outline: 4px solid var(--blue); }
+  .s-school i { background: linear-gradient(#6fc2f3 0 55%, #5aa83f 55%), #6fc2f3; background-blend-mode: normal; position: relative; }
+  .s-school i::before { content: ''; position: absolute; width: 60%; height: 42%; left: 8%; bottom: 45%; background: #b8693f; box-shadow: 40px -6px 0 0 #e8dcc4; }
+  .s-office i { background: linear-gradient(#9bbfdf 0 62%, #b9b4c4 62%); position: relative; }
+  .s-office i::before { content: ''; position: absolute; width: 22%; height: 60%; left: 38%; bottom: 40%; background: #5f7a99; box-shadow: -34px 20px 0 0 #c9d3df, 34px 24px 0 0 #e2dccd; }
+  .s-festival i { background: linear-gradient(#8fd2f7 0 60%, #66b84a 60%); position: relative; }
+  .s-festival i::before { content: ''; position: absolute; width: 38%; height: 36%; left: 10%; bottom: 40%; background: repeating-linear-gradient(90deg, #e04848 0 8px, #f6f0e0 8px 16px); }
+  .s-festival i::after { content: ''; position: absolute; width: 28px; height: 28px; right: 16%; top: 10%; border: 3px solid #fff; border-radius: 50%; }
+
+  button, .btn { font: inherit; color: #1d1830; cursor: pointer; background: var(--yellow); border: 3px solid #1d1830; padding: 8px 14px; min-height: 40px;
+    box-shadow: inset -3px -3px 0 var(--yellow-shade), inset 3px 3px 0 #fff3b0, 0 4px 0 #1d1830; text-decoration: none; display: inline-flex; align-items: center; gap: 6px; font-weight: 600; }
+  button:active, .btn:active { transform: translateY(3px); box-shadow: inset -3px -3px 0 var(--yellow-shade), inset 3px 3px 0 #fff3b0, 0 1px 0 #1d1830; }
+  button.ghost, .btn.ghost { background: #fff; box-shadow: inset -3px -3px 0 #d4cce0, inset 3px 3px 0 #fff, 0 4px 0 #1d1830; }
+  button.big { font-size: 17px; padding: 12px 22px; min-height: 52px; }
+  button:disabled { opacity: .55; cursor: default; }
+  details { margin: 8px 0; border-top: 2px dashed var(--line); padding-top: 8px; }
+  summary { cursor: pointer; font-weight: 600; font-size: 14px; }
+  ol.guide { margin: 6px 0 12px 18px; padding: 0; } ol.guide li { margin: 6px 0; }
+  code, kbd { font: 13px ui-monospace, Consolas, monospace; background: var(--paper-shade); color: var(--ink); padding: 1px 5px; }
+  .status { margin-top: 6px; font-size: 13px; min-height: 20px; }
+  .errs { margin: 10px 0 0; padding: 10px 12px 10px 28px; background: #fde8e8; color: #8c1c1c; border: 2px solid var(--red); font-size: 13.5px; }
+  @media (prefers-color-scheme: dark) { :root:not([data-theme="light"]) .errs { background: #3d1c24; color: #ffb4b4; } }
+  .deploy { display: grid; gap: 10px; grid-template-columns: repeat(3, 1fr); margin-top: 10px; }
+  @media (max-width: 640px) { .deploy { grid-template-columns: 1fr; } }
+  .deploy > div { border: 2px solid var(--ink); padding: 10px 12px; font-size: 13px; background: var(--paper); }
+  .deploy b { display: block; font-size: 14px; margin-bottom: 2px; }
+  .check { list-style: none; padding: 0; margin: 8px 0 0; } .check li { margin: 5px 0; } .check input { margin-right: 6px; accent-color: var(--blue); }
+
+  .preview { position: sticky; top: 12px; }
+  .phone { width: 100%; max-width: 420px; margin: 0 auto; background: #14111f; border: 3px solid var(--ink); padding: 10px; box-shadow: 0 6px 0 rgba(29,24,48,.3); }
+  .phone iframe { display: block; width: 100%; height: 760px; max-height: 80vh; border: 0; background: #4aa8ec; }
+  .tabs { display: flex; gap: 6px; margin-bottom: 10px; flex-wrap: wrap; justify-content: center; }
+  .tabs button { min-height: 34px; padding: 4px 10px; font-size: 13px; background: #fff; box-shadow: inset -2px -2px 0 #d4cce0, 0 3px 0 #1d1830; }
+  .tabs button[aria-pressed="true"] { background: var(--yellow); }
+  .cap { text-align: center; font-size: 12.5px; color: var(--muted); margin-top: 8px; }
+  .offscreen { position: fixed; left: -4000px; top: 0; width: 1200px; height: 630px; border: 0; }
+  .traits { margin-top: 10px; border: 2px solid var(--ink); background: var(--paper); }
+  .traits summary { padding: 8px 10px; }
+  .tbl { max-height: 340px; overflow: auto; border-top: 2px dashed var(--line); }
+  .tr { display: grid; grid-template-columns: minmax(70px, 1.1fr) 64px 92px 64px 64px 104px 34px; gap: 6px; align-items: center; padding: 5px 8px; font-size: 13px; border-bottom: 1px solid var(--line); }
+  .tr.h { position: sticky; top: 0; background: var(--paper-shade); font-weight: 600; z-index: 1; }
+  .tr select { padding: 4px 4px; font-size: 13px; border-width: 1px; }
+  .tr input[type=checkbox] { width: 18px; height: 18px; accent-color: var(--blue); justify-self: center; }
+  .tr .eye { min-height: 28px; padding: 0 4px; font-size: 14px; box-shadow: none; border-width: 2px; background: #fff; }
+  .tr .nm.edited::after { content: ' ●'; color: var(--blue); font-size: 10px; }
+  @media (max-width: 640px) { .tr { grid-template-columns: 1fr 1fr 1fr; } .tr.h { display: none; } }
+  .save { display: flex; gap: 8px; flex-wrap: wrap; margin-top: 6px; }
+  .save button { min-height: 32px; font-size: 13px; padding: 2px 10px; }
+</style>
+</head>
+<body>
+<header>
+  <h1>PIXEL INVITE</h1>
+  <p>이름을 넣으면 내 캐릭터가 반겨주는 픽셀 초대장. 칸을 채우면 오른쪽 폰 화면이 바로 바뀌어요. 서버도 코딩도 필요 없어요.</p>
+</header>
+
+<div class="wrap">
+<main>
+  <section class="step" id="st1">
+    <h2><span class="n">1</span>행사 이름</h2>
+    <p class="hint">첫 화면에 크게 뜨는 글자예요. 한 줄은 한글 11자 안쪽으로 써주세요. 첫 줄은 노란 작은 글씨예요.</p>
+    <div class="row c3">
+      <div><label for="logo1">윗줄 <small>(선택)</small></label><input type="text" id="logo1" maxlength="14" value="제1회"></div>
+      <div><label for="logo2">가운데 줄</label><input type="text" id="logo2" maxlength="14" value="우리 모임"></div>
+      <div><label for="logo3">아랫줄 <small>(선택)</small></label><input type="text" id="logo3" maxlength="14" value="송년회"></div>
+    </div>
+    <div class="row"><div><label for="questTitle">퀘스트 창 제목</label><input type="text" id="questTitle" value="송년회에 참석하라"></div></div>
+  </section>
+
+  <section class="step" id="st2">
+    <h2><span class="n">2</span>일정과 정보</h2>
+    <p class="hint">비워 두면 그 줄은 화면에서 빠져요. 장소가 아직 안 정해졌으면 "추후 안내"를 메모에 적어두세요.</p>
+    <div class="row c3">
+      <div><label for="date">날짜</label><input type="date" id="date"></div>
+      <div><label for="time">시간</label><input type="time" id="time" value="18:00"></div>
+      <div><label for="deadline">응답 마감 <small>(선택)</small></label><input type="date" id="deadline"></div>
+    </div>
+    <div class="row c2">
+      <div><label for="place">장소 <small>(선택)</small></label><input type="text" id="place" value="우리 동네 어딘가"></div>
+      <div><label for="placeNote">장소 옆 작은 메모 <small>(선택)</small></label><input type="text" id="placeNote" value="추후 안내"></div>
+    </div>
+    <div class="row c2">
+      <div><label for="fee">참가비 <small>(선택)</small></label><input type="text" id="fee" value="10,000원"></div>
+      <div><label for="reward">보상 문구</label><input type="text" id="reward" value="맛있는 음식 ×∞"></div>
+    </div>
+    <details>
+      <summary>선입금 받기 <small style="font-weight:400;color:var(--muted)">(켜면 '갈게'를 고른 사람이 [입금 완료!]를 눌러야 수락돼요)</small></summary>
+      <div class="pick" style="margin:8px 0"><label><input type="checkbox" id="useDeposit"> 선입금 안내 사용</label></div>
+      <div class="row c3">
+        <div><label for="bank">은행</label><input type="text" id="bank" value="○○은행"></div>
+        <div><label for="account">계좌번호</label><input type="text" id="account" value="000-0000-0000"></div>
+        <div><label for="holder">예금주</label><input type="text" id="holder" value="홍길동"></div>
+      </div>
+      <p class="note warn">⚠ 계좌번호는 초대장 코드에 그대로 들어가요. 링크를 아는 사람은 누구나 볼 수 있으니 모임용 계좌를 쓰세요.</p>
+    </details>
+    <details>
+      <summary>문의처 · 오픈채팅 <small style="font-weight:400;color:var(--muted)">(선택)</small></summary>
+      <div class="row c2" style="margin-top:8px">
+        <div><label for="orgName">문의 이름</label><input type="text" id="orgName" value="홍길동"></div>
+        <div><label for="orgPhone">문의 전화번호</label><input type="text" id="orgPhone" placeholder="010-0000-0000"></div>
+      </div>
+      <div class="row"><div><label for="chat">오픈채팅·단톡방 링크 <small>('갈게' 응답자의 완료 화면에만 나와요)</small></label><input type="url" id="chat" placeholder="https://open.kakao.com/o/..."></div></div>
+      <p class="note warn">⚠ 전화번호도 코드에 들어가요. 공개해도 되는 번호만 넣으세요.</p>
+    </details>
+  </section>
+
+  <section class="step" id="st3">
+    <h2><span class="n">3</span>명단</h2>
+    <p class="hint">한 줄에 한 명, <code>이름 성별</code> (성별은 남/여, 생략하면 자동). 엑셀에서 열을 복사해 붙여넣어도 돼요. 특징도 줄에 같이 적을 수 있어요: <code>김하늘 여 안경 앞머리 갈발 단발</code> (적은 것만 반영, 나머지는 자동). 이름은 코드에 그대로 들어가지 않고 암호 같은 값으로만 들어가요.</p>
+    <div class="pick" style="margin-bottom:10px">
+      <label><input type="radio" name="mode" value="closed" checked> 명단에 있는 사람만 입장</label>
+      <label><input type="radio" name="mode" value="open"> 이름만 치면 누구나 입장</label>
+    </div>
+    <textarea id="roster" spellcheck="false" placeholder="김하늘 여&#10;이도윤 남&#10;박서연 여"></textarea>
+    <p class="note" id="rosterNote"></p>
+    <details class="traits" id="traitsBox">
+      <summary>캐릭터 특징 고치기 <small style="font-weight:400;color:var(--muted)">(안경 · 앞머리 · 머리색 · 머리 모양 — 자동으로 정해진 걸 사람별로 바꿀 수 있어요)</small></summary>
+      <div class="tbl" id="traits"><p class="note" style="padding:8px 10px">명단을 넣으면 여기에 표가 생겨요.</p></div>
+    </details>
+    <p class="note">같은 이름이 둘이면 <code>김하늘A</code>, <code>김하늘B</code>처럼 구분해 주세요. 완료 화면에서 손 흔드는 친구들은 이 명단에서 뽑아요 (4명 미만이면 가상 캐릭터가 채워요).</p>
+  </section>
+
+  <section class="step" id="st4">
+    <h2><span class="n">4</span>배경</h2>
+    <p class="hint">낮에서 저녁까지 하늘이 바뀌고, 완료 화면은 노을이에요.</p>
+    <div class="scenes" role="radiogroup" aria-label="배경">
+      <label class="scene s-school"><input type="radio" name="scene" value="school"><i></i><span>학교</span></label>
+      <label class="scene s-office"><input type="radio" name="scene" value="office"><i></i><span>회사</span></label>
+      <label class="scene s-festival"><input type="radio" name="scene" value="festival" checked><i></i><span>축제</span></label>
+    </div>
+    <details>
+      <summary>대사 바꾸기 <small style="font-weight:400;color:var(--muted)">(선택)</small></summary>
+      <div class="row" style="margin-top:8px">
+        <div><label for="arrive">퀘스트 도착 알림</label><input type="text" id="arrive" value="송년회 퀘스트가 도착했어!"></div>
+        <div><label for="hello">인사말 <small>({call}은 이름+아/야, {name}은 성 뺀 이름, {full}은 이름 전체)</small></label><input type="text" id="hello" value="{call} 왔구나, 반갑다!"></div>
+        <div class="row c2" style="margin:0"><div><label for="chatTitle">오픈채팅 버튼 제목</label><input type="text" id="chatTitle" value="단톡방 입장"></div>
+        <div><label for="chatSub">오픈채팅 버튼 설명</label><input type="text" id="chatSub" value="장소랑 소식은 여기서 알려줄게"></div></div>
+      </div>
+    </details>
+  </section>
+
+  <section class="step" id="st5">
+    <h2><span class="n">5</span>응답 받을 구글폼 연결</h2>
+    <p class="hint">친구들이 고른 답은 내 구글폼으로 조용히 들어가요. 폼은 처음 한 번만 만들면 돼요.</p>
+    <ol class="guide">
+      <li><a href="https://forms.new" target="_blank" rel="noopener">구글폼 새로 만들기</a>를 열고 질문을 아래 순서·이름대로 만드세요.
+        <ul>
+          <li><b>이름</b> — 단답형</li>
+          <li><b>참석</b> — 객관식, 보기는 정확히 <code>갈게</code> / <code>아직 몰라</code> / <code>못 가</code></li>
+          <li><b>한마디</b> — 단답형 (필수 해제)</li>
+          <li><b>선입금</b> — 단답형 (선입금을 받을 때만, 필수 해제)</li>
+        </ul>
+      </li>
+      <li>오른쪽 위 <b>게시</b>를 누르고, 응답자를 <b>"링크가 있는 모든 사용자"</b>로 두세요. <b>로그인 요구가 꺼져 있어야</b> 응답이 들어와요. (설정 → 응답에서 확인)</li>
+      <li>점 세 개 메뉴(⋮) → <b>미리 채워진 링크 받기</b>를 눌러 칸을 이렇게 채우고 <b>링크 받기</b> → 복사:
+        이름 <code>AAA</code> · 참석 <code>갈게</code> 선택 · 한마디 <code>BBB</code> · 선입금 <code>CCC</code></li>
+      <li>복사한 링크를 아래에 붙여넣으세요.</li>
+    </ol>
+    <input type="url" id="formLink" placeholder="https://docs.google.com/forms/d/e/…/viewform?usp=pp_url&entry.…">
+    <p class="status" id="formStatus">폼을 연결하지 않아도 만들 수 있어요. 그러면 응답은 그 사람 기기에만 남아요.</p>
+  </section>
+
+  <section class="step" id="st6">
+    <h2><span class="n">6</span>만들기</h2>
+    <p class="hint">누르면 파일 묶음(zip)이 내려받아져요. 서버 없이 그대로 올리면 되는 정적 사이트예요.</p>
+    <details>
+      <summary>고급 설정 <small style="font-weight:400;color:var(--muted)">(선택)</small></summary>
+      <div class="row" style="margin-top:8px">
+        <div><label for="siteUrl">배포 주소 <small>(알고 있을 때만. 카톡 미리보기 이미지에 쓰여요)</small></label><input type="url" id="siteUrl" placeholder="https://내사이트.netlify.app/"></div>
+        <div class="row c2" style="margin:0">
+          <div><label for="jsKey">카카오 JavaScript 키 <small>(카톡 공유 버튼)</small></label><input type="text" id="jsKey" placeholder="없으면 링크 복사 버튼이 돼요"></div>
+          <div><label for="kbtn">카톡 메시지 버튼 글자</label><input type="text" id="kbtn" value="퀘스트 받기"></div>
+        </div>
+      </div>
+    </details>
+    <div id="errBox" hidden></div>
+    <p style="margin:14px 0 6px"><button class="big" id="make" type="button">▶ 초대장 파일(zip) 만들기</button></p>
+    <p class="status" id="makeStatus"></p>
+    <div class="save">
+      <button class="ghost" id="saveJson" type="button">설정 저장(.json)</button>
+      <button class="ghost" id="loadJson" type="button">설정 불러오기</button>
+      <input type="file" id="loadFile" accept=".json,application/json" hidden>
+    </div>
+    <p class="note">설정은 이 브라우저에도 자동으로 저장돼요. 다른 기기에서 이어 고치려면 .json으로 저장하세요.</p>
+
+    <h3 style="margin:22px 0 4px;font-size:15px">내려받은 뒤 올리기</h3>
+    <div class="deploy">
+      <div><b>① Netlify Drop (가장 쉬움)</b>zip을 풀고 폴더째 <a href="https://app.netlify.com/drop" target="_blank" rel="noopener">app.netlify.com/drop</a> 에 끌어다 놓으면 주소가 바로 나와요. 가입하면 오래 유지돼요.</div>
+      <div><b>② Cloudflare Pages</b>Workers &amp; Pages → Pages → "Upload assets"에 폴더를 올려요. 무료, 트래픽 걱정 없음.</div>
+      <div><b>③ GitHub Pages</b>저장소를 만들고 파일을 올린 뒤 Settings → Pages. 개발에 익숙하면 이쪽이 편해요.</div>
+    </div>
+    <h3 style="margin:18px 0 4px;font-size:15px">올리기 전 체크</h3>
+    <ul class="check">
+      <li><label style="font-weight:400;margin:0"><input type="checkbox">폰에서 주소를 열어 이름을 넣고 끝까지 눌러봤다</label></li>
+      <li><label style="font-weight:400;margin:0"><input type="checkbox">테스트 응답이 구글폼 '응답' 탭에 들어왔다 (테스트 응답은 지우기)</label></li>
+      <li><label style="font-weight:400;margin:0"><input type="checkbox">구글폼이 게시돼 있고 로그인 없이 열린다</label></li>
+      <li><label style="font-weight:400;margin:0"><input type="checkbox">카톡에 링크를 보내 미리보기 이미지가 뜨는지 봤다 (안 뜨면 위 '배포 주소'를 넣고 다시 만들기)</label></li>
+      <li><label style="font-weight:400;margin:0"><input type="checkbox">zip 안에 명단 원본이나 개인 사진이 없는지 확인했다 (이 빌더는 넣지 않아요)</label></li>
+    </ul>
+  </section>
+</main>
+
+<aside class="preview">
+  <div class="tabs" id="tabs" role="group" aria-label="미리볼 화면">
+    <button type="button" data-s="title" aria-pressed="true">1 타이틀</button>
+    <button type="button" data-s="hello" aria-pressed="false">2 인사</button>
+    <button type="button" data-s="quest" aria-pressed="false">3 퀘스트</button>
+    <button type="button" data-s="done" aria-pressed="false">4 완료</button>
+  </div>
+  <div class="phone"><iframe id="pv" title="초대장 미리보기"></iframe></div>
+  <p class="cap" id="pvCap">미리보기에서는 응답이 전송되지 않아요</p>
+</aside>
+</div>
+<iframe class="offscreen" id="ogFrame" title="og" tabindex="-1" aria-hidden="true"></iframe>
+
+<script src="https://cdnjs.cloudflare.com/ajax/libs/jszip/3.10.1/jszip.min.js"></script>
+<script src="../lib.js"></script>
+<script>
+(() => {
+  const L = window.InviteLib;
+  const $ = (id) => document.getElementById(id);
+  const KEY = 'pixel-invite-builder-v1';
+  const TEXT_IDS = ['logo1', 'logo2', 'logo3', 'questTitle', 'date', 'time', 'deadline', 'place', 'placeNote', 'fee', 'reward', 'bank', 'account', 'holder',
+    'orgName', 'orgPhone', 'chat', 'roster', 'arrive', 'hello', 'chatTitle', 'chatSub', 'formLink', 'siteUrl', 'jsKey', 'kbtn'];
+  const store = {
+    get() { try { return JSON.parse(localStorage.getItem(KEY)); } catch { return null; } },
+    set(v) { try { localStorage.setItem(KEY, JSON.stringify(v)); } catch {} },
+  };
+
+  // 기본 날짜: 45일 뒤 토요일
+  (() => {
+    const d = new Date(Date.now() + 45 * 864e5);
+    d.setDate(d.getDate() + ((6 - d.getDay() + 7) % 7));
+    const iso = (x) => x.toISOString().slice(0, 10);
+    $('date').value = iso(d);
+    d.setDate(d.getDate() - 7);
+    $('deadline').value = iso(d);
+  })();
+
+  let salt = Math.random().toString(36).slice(2, 8);
+  let over = {}; // 이름 → 손으로 고친 특징 { g, hair, bangs, glasses, color }
+  const radio = (name) => (document.querySelector(`input[name=${name}]:checked`) || {}).value;
+  const setRadio = (name, v) => { const el = document.querySelector(`input[name=${name}][value="${v}"]`); if (el) el.checked = true; };
+
+  // 배경마다 기본 인사말이 달라서, 사용자가 안 고친 상태면 배경을 바꿀 때 같이 바꿔준다
+  const HELLO = { school: '{call} 왔구나, 반갑다!', office: '{full} 님 오셨군요! 반가워요', festival: '{call} 왔구나, 반갑다!' };
+  document.querySelectorAll('input[name=scene]').forEach((el) => el.addEventListener('change', () => {
+    if (Object.values(HELLO).includes($('hello').value)) $('hello').value = HELLO[el.value];
+  }));
+
+  function dump() {
+    const o = { salt, over, scene: radio('scene'), mode: radio('mode'), useDeposit: $('useDeposit').checked };
+    TEXT_IDS.forEach((id) => { o[id] = $(id).value; });
+    return o;
+  }
+  function load(o) {
+    if (!o) return;
+    if (o.salt) salt = o.salt;
+    over = o.over && typeof o.over === 'object' ? o.over : {};
+    if (o.scene) setRadio('scene', o.scene);
+    if (o.mode) setRadio('mode', o.mode);
+    $('useDeposit').checked = !!o.useDeposit;
+    TEXT_IDS.forEach((id) => { if (typeof o[id] === 'string') $(id).value = o[id]; });
+  }
+
+  // ---------- 입력 → 설정 ----------
+  let formInfo = null;
+  function parseForm() {
+    const v = $('formLink').value.trim();
+    formInfo = null;
+    const st = $('formStatus');
+    if (!v) { st.className = 'status'; st.textContent = '폼을 연결하지 않아도 만들 수 있어요. 그러면 응답은 그 사람 기기에만 남아요.'; return; }
+    try {
+      formInfo = L.parseFormLink(v);
+      const miss = $('useDeposit').checked && !formInfo.entries.deposit;
+      st.className = 'status ' + (miss ? 'warn' : 'good');
+      st.textContent = miss
+        ? '✓ 이름·참석·한마디 칸을 찾았어요. 그런데 선입금 칸(CCC)을 못 찾았어요. 선입금을 받으려면 폼에 칸을 만들고 CCC로 채워서 다시 받아주세요.'
+        : '✓ 폼 연결 확인: ' + Object.keys(formInfo.entries).map((k) => ({ name: '이름', attend: '참석', message: '한마디', deposit: '선입금' })[k]).join(' · ');
+    } catch (e) { st.className = 'status warn'; st.textContent = '✗ ' + e.message; }
+  }
+
+  function collect() {
+    const v = (id) => $(id).value.trim();
+    const errors = [], warns = [];
+    const logo = [v('logo1'), v('logo2'), v('logo3')].filter(Boolean);
+    if (!logo.length) errors.push('1단계: 행사 이름을 한 줄 이상 적어주세요');
+    logo.forEach((l) => { if (l.length > 11) warns.push(`"${l}" 은 11자가 넘어서 화면 밖으로 잘릴 수 있어요`); });
+    if (!v('date') || !v('time')) errors.push('2단계: 날짜와 시간을 정해주세요');
+
+    const C = { scene: radio('scene'), logo, title: logo.join(' '), salt, rosterMode: radio('mode') };
+    if (v('date') && v('time')) C.date = `${v('date')}T${v('time')}:00+09:00`;
+    if (v('deadline')) C.deadline = v('deadline');
+    if (v('place')) { C.place = v('place'); if (v('placeNote')) C.placeNote = v('placeNote'); }
+    if (v('fee')) C.fee = v('fee');
+    if ($('useDeposit').checked) {
+      if (!v('account')) errors.push('2단계: 선입금을 쓰려면 계좌번호를 적어주세요');
+      else C.deposit = { bank: v('bank'), account: v('account'), holder: v('holder') };
+    }
+    if (v('orgPhone')) C.organizer = { name: v('orgName'), phone: v('orgPhone') };
+    if (v('chat')) {
+      if (!/^https?:\/\//.test(v('chat'))) errors.push('2단계: 오픈채팅 링크는 https:// 로 시작해야 해요');
+      else C.openChat = v('chat');
+    }
+    const texts = { questTitle: v('questTitle'), reward: v('reward'), arrive: v('arrive'), hello: v('hello'), chatTitle: v('chatTitle'), chatSub: v('chatSub') };
+    C.texts = Object.fromEntries(Object.entries(texts).filter(([, x]) => x));
+    if (formInfo) {
+      C.form = formInfo;
+      if ($('useDeposit').checked && !formInfo.entries.deposit) warns.push('선입금 칸이 폼에 없어서 입금 정보는 구글폼에 안 쌓여요');
+    } else if (v('formLink')) errors.push('5단계: 구글폼 링크를 다시 확인해주세요');
+    if (v('jsKey')) C.kakao = { jsKey: v('jsKey'), button: v('kbtn') || '초대장 열기' };
+    if (v('siteUrl')) {
+      try { new URL(v('siteUrl')); C.siteUrl = v('siteUrl'); } catch { errors.push('6단계: 배포 주소가 주소 형식이 아니에요'); }
+    }
+
+    // 명단
+    let people = [], rows = [];
+    try {
+      rows = L.parseRoster($('roster').value);
+      people = L.buildRoster(rows.map((r) => ({ ...r, ...(over[r.name] || {}) })), salt);
+    } catch (e) { errors.push('3단계: ' + e.message); }
+    const note = $('rosterNote');
+    note.className = 'note';
+    note.textContent = rows.length ? `${rows.length}명 인식했어요.` + (rows.some((r) => !r.g) ? ' (성별을 안 적은 사람은 자동으로 정해요)' : '') : '아직 비어 있어요.';
+    if (C.rosterMode === 'closed' && !rows.length) errors.push('3단계: 명단이 비었어요. 명단을 넣거나 "누구나 입장"을 골라주세요');
+    return { C, people, errors, warns, rows };
+  }
+
+  // ---------- 캐릭터 특징 표 ----------
+  const HAIR_KO = { long: '긴머리', medium: '중단발', bob: '단발', ponytail: '포니테일', short: '짧은머리' };
+  const COLOR_KO = { black: '흑발', brown: '갈발', dyed: '염색' };
+  let previewName = null; // 표에서 👀 를 누른 사람
+  const opts = (map, cur) => Object.entries(map).map(([k, t]) => `<option value="${k}"${k === cur ? ' selected' : ''}>${t}</option>`).join('');
+  function renderTraits() {
+    const box = $('traits');
+    let rows = [], auto = [];
+    try { rows = L.parseRoster($('roster').value); auto = L.buildRoster(rows, salt); } catch { /* 오류는 collect 가 알려준다 */ }
+    if (!rows.length || rows.length !== auto.length) { box.innerHTML = '<p class="note" style="padding:8px 10px">명단을 넣으면 여기에 표가 생겨요.</p>'; return; }
+    const esc = (x) => x.replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/"/g, '&quot;');
+    box.innerHTML = '<div class="tr h"><span>이름</span><span>성별</span><span>머리 모양</span><span>앞머리</span><span>안경</span><span>머리색</span><span></span></div>' +
+      rows.map((r, i) => {
+        const a = { ...auto[i], ...(over[r.name] || {}) };
+        const ed = over[r.name] ? ' edited' : '';
+        return `<div class="tr" data-name="${esc(r.name)}"><span class="nm${ed}">${esc(r.name)}</span>
+          <select data-k="g"><option value="m"${a.g === 'm' ? ' selected' : ''}>남</option><option value="f"${a.g === 'f' ? ' selected' : ''}>여</option></select>
+          <select data-k="hair">${opts(HAIR_KO, a.hair)}</select>
+          <input type="checkbox" data-k="bangs" aria-label="앞머리"${a.bangs ? ' checked' : ''}>
+          <input type="checkbox" data-k="glasses" aria-label="안경"${a.glasses ? ' checked' : ''}>
+          <select data-k="color">${opts(COLOR_KO, a.color)}</select>
+          <button class="eye ghost" type="button" title="이 사람 캐릭터 보기" aria-label="${esc(r.name)} 캐릭터 보기">👀</button></div>`;
+      }).join('');
+  }
+  $('traits').addEventListener('change', (e) => {
+    const row = e.target.closest('.tr[data-name]'), k = e.target.dataset.k;
+    if (!row || !k) return;
+    const name = row.dataset.name;
+    over[name] = { ...(over[name] || {}), [k]: e.target.type === 'checkbox' ? e.target.checked : e.target.value };
+    // 성별을 바꾸면 남자는 짧은머리만 가능하니 머리 모양도 맞춘다
+    if (k === 'g' && e.target.value === 'm') { over[name].hair = 'short'; row.querySelector('[data-k=hair]').value = 'short'; }
+    row.querySelector('.nm').classList.add('edited');
+    previewName = name;
+    showScreen('hello');
+    schedule();
+  });
+  $('traits').addEventListener('click', (e) => {
+    const b = e.target.closest('.eye');
+    if (!b) return;
+    previewName = b.closest('.tr').dataset.name;
+    showScreen('hello');
+    refreshPreview();
+  });
+  // 명단 글을 고치면 표도 새로 그린다 (고친 특징은 이름이 같으면 유지)
+  $('roster').addEventListener('input', renderTraits);
+
+  // ---------- 미리보기 ----------
+  const pv = $('pv');
+  let screen = 'title', timer = null, seq = 0;
+  function sampleName(rows) { return previewName && rows.some((r) => r.name === previewName) ? previewName : rows.length ? rows[0].name : '하늘'; }
+  function showScreen(s) {
+    screen = s;
+    document.querySelectorAll('#tabs button').forEach((x) => x.setAttribute('aria-pressed', String(x.dataset.s === s)));
+  }
+  function refreshPreview() {
+    const { C, people, rows } = collect();
+    // 명단이 비었으면 미리보기만 '누구나 입장'으로 보여준다
+    const pc = { ...C, rosterMode: rows.length ? C.rosterMode : 'open', date: C.date || new Date(Date.now() + 30 * 864e5).toISOString() };
+    const my = ++seq;
+    const onMsg = (e) => {
+      if (e.source !== pv.contentWindow || !e.data || e.data.type !== 'invite-ready' || my !== seq) return;
+      window.removeEventListener('message', onMsg);
+      pv.contentWindow.postMessage({ type: 'invite-config', config: pc, roster: people }, '*');
+      if (screen !== 'title') setTimeout(() => pv.contentWindow.postMessage({ type: 'invite-goto', screen, name: sampleName(rows) }, '*'), 250);
+    };
+    window.addEventListener('message', onMsg);
+    pv.src = '../index.html?preview&_=' + my;
+  }
+  const schedule = () => { store.set(dump()); parseForm(); clearTimeout(timer); timer = setTimeout(refreshPreview, 450); };
+  document.querySelectorAll('input, textarea').forEach((el) => { if (el.type !== 'file') el.addEventListener('input', schedule); });
+  document.querySelectorAll('input[type=radio], input[type=checkbox]').forEach((el) => el.addEventListener('change', schedule));
+
+  $('tabs').addEventListener('click', (e) => {
+    const b = e.target.closest('button[data-s]');
+    if (!b) return;
+    showScreen(b.dataset.s);
+    const { rows } = collect();
+    pv.contentWindow.postMessage({ type: 'invite-goto', screen, name: sampleName(rows) }, '*');
+  });
+
+  // ---------- zip 만들기 ----------
+  const getText = async (p) => { const r = await fetch(p, { cache: 'no-store' }); if (!r.ok) throw new Error(p + ' 를 불러오지 못했어요 (' + r.status + ')'); return r.text(); };
+  const getBin = async (p) => { const r = await fetch(p, { cache: 'no-store' }); if (!r.ok) throw new Error(p + ' 를 불러오지 못했어요 (' + r.status + ')'); return r.arrayBuffer(); };
+  function renderOg(C, people) {
+    return new Promise((resolve, reject) => {
+      const f = $('ogFrame');
+      const to = setTimeout(() => reject(new Error('미리보기 이미지(og.png)를 만들지 못했어요')), 15000);
+      const onMsg = (e) => {
+        if (e.source !== f.contentWindow || !e.data) return;
+        if (e.data.type === 'invite-ready') {
+          f.contentWindow.postMessage({ type: 'invite-config', config: { ...C, rosterMode: people.length ? C.rosterMode : 'open' }, roster: people }, '*');
+          setTimeout(() => f.contentWindow.postMessage({ type: 'invite-render-og' }, '*'), 300);
+        }
+        if (e.data.type === 'invite-og') { clearTimeout(to); window.removeEventListener('message', onMsg); resolve(e.data.dataUrl); }
+      };
+      window.addEventListener('message', onMsg);
+      f.src = '../index.html?preview&og&_=' + Date.now();
+    });
+  }
+  function box(errors) {
+    const el = $('errBox');
+    el.hidden = !errors.length;
+    el.innerHTML = errors.length ? '<ul class="errs">' + errors.map((e) => '<li>' + e.replace(/</g, '&lt;') + '</li>').join('') + '</ul>' : '';
+  }
+  $('make').addEventListener('click', async () => {
+    const st = $('makeStatus'), btn = $('make');
+    const { C, people, errors, warns } = collect();
+    box(errors);
+    if (errors.length) { st.className = 'status warn'; st.textContent = '고칠 곳이 있어요 ↑'; return; }
+    btn.disabled = true; st.className = 'status'; st.textContent = '만드는 중… (파일 모으는 중)';
+    try {
+      const zip = new JSZip();
+      const ver = Date.now().toString(36);
+      let html = await getText('../index.html');
+      html = L.patchMeta(html, C).replace(/\?v=\d+"/g, `?v=${ver}"`);
+      zip.file('index.html', html);
+      zip.file('lib.js', await getText('../lib.js'));
+      zip.file('scenes.js', await getText('../scenes.js'));
+      zip.file('config.js', L.configJs(C));
+      zip.file('roster.js', L.rosterJs(people));
+      for (const f of ['DungGeunMo.subset.woff2', 'Pretendard-Regular.subset.woff2', 'Pretendard-SemiBold.subset.woff2', 'Pretendard-LICENSE.txt']) zip.file('fonts/' + f, await getBin('../fonts/' + f));
+      st.textContent = '만드는 중… (미리보기 이미지 그리는 중)';
+      const og = await renderOg(C, people);
+      zip.file('og.png', og.split(',')[1], { base64: true });
+      zip.file('README.txt', [
+        '픽셀 초대장 — 올리는 법',
+        '',
+        '이 폴더 전체가 하나의 정적 사이트예요. 서버나 빌드가 필요 없어요.',
+        '1. Netlify Drop(app.netlify.com/drop)에 이 폴더를 끌어다 놓거나, Cloudflare Pages · GitHub Pages에 올리세요.',
+        '2. 나온 주소를 폰에서 열어 이름을 넣고 끝까지 눌러보세요.',
+        '3. 카톡 미리보기 이미지가 안 뜨면 빌더의 6단계에서 "배포 주소"를 넣고 다시 만들어 올리세요.',
+        '4. config.js 를 고치면 index.html 의 ?v= 값도 바꿔서 올리세요 (안 바꾸면 이미 열어본 폰에 예전 값이 보여요).',
+        '',
+        '※ 이 폴더에는 명단 원본이 없어요 (이름은 암호 같은 값으로만 들어 있어요). 명단은 빌더나 설정 .json 에서 고치세요.',
+        '※ 둥근모꼴(퍼블릭 도메인)·프리텐다드(OFL, fonts/Pretendard-LICENSE.txt)를 사용해요.',
+      ].join('\n'));
+      st.textContent = '압축하는 중…';
+      const blob = await zip.generateAsync({ type: 'blob' });
+      const a = document.createElement('a');
+      a.href = URL.createObjectURL(blob);
+      a.download = 'pixel-invite.zip';
+      document.body.appendChild(a); a.click(); a.remove();
+      st.className = 'status good';
+      st.textContent = '✓ pixel-invite.zip 을 내려받았어요. ' + (warns.length ? '참고: ' + warns.join(' / ') : '');
+    } catch (e) { st.className = 'status warn'; st.textContent = '✗ ' + e.message; }
+    btn.disabled = false;
+  });
+
+  // ---------- 설정 저장/불러오기 ----------
+  $('saveJson').addEventListener('click', () => {
+    const a = document.createElement('a');
+    a.href = URL.createObjectURL(new Blob([JSON.stringify(dump(), null, 2)], { type: 'application/json' }));
+    a.download = 'pixel-invite-settings.json';
+    document.body.appendChild(a); a.click(); a.remove();
+  });
+  $('loadJson').addEventListener('click', () => $('loadFile').click());
+  $('loadFile').addEventListener('change', async (e) => {
+    const f = e.target.files[0];
+    if (!f) return;
+    try { load(JSON.parse(await f.text())); renderTraits(); schedule(); } catch { $('makeStatus').className = 'status warn'; $('makeStatus').textContent = '✗ 설정 파일을 읽지 못했어요'; }
+    e.target.value = '';
+  });
+
+  // ---------- 시작 ----------
+  load(store.get());
+  renderTraits();
+  parseForm();
+  collect();
+  refreshPreview();
+})();
+</script>
+</body>
+</html>
